@@ -322,7 +322,7 @@ class ScriptDetailAPIView(generics.ListAPIView):
             script = ScriptDetail.objects.get(pk=script_details['id'])
             serializer = ScriptDetailSerializer(script, data=script_details)
             if serializer.is_valid():
-                serializer.save()
+                serializer.save(script=script.script)  # a line stays in its own script
                 return Response({'status': True}, status=200)
             return Response({'status': False, 'message': 'Failed to update row'}, status=500)
         except Exception:
