@@ -9,11 +9,10 @@ from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 
 from rest_framework.views import APIView
-from rest_framework_jwt.settings import api_settings
-from rest_framework_jwt.utils import jwt_payload_handler as default_jwt_payload_handler
 from reversion.models import Version
 import subprocess
 import uuid
+from .jwt_auth import create_token
 from .models import Script, ScriptDetail, Comment
 from .permissions import is_DomainReviewer, is_QualityReviewer, ScriptOwnerPermission, \
         ScriptModifyPermission, ReviewScriptPermission, CommentOwnerPermission, \
@@ -24,18 +23,10 @@ from .utils import get_all_foss_languages, get_all_tutorials, get_tutorial_detai
         is_published
 
 
-def custom_jwt_payload_handler(user):
-    payload = default_jwt_payload_handler(user)
-    return payload
-
-
 def index(request):
     token = ''
     if request.user.is_authenticated:
-        jwt_payload_handler = api_settings.JWT_PAYLOAD_HANDLER
-        jwt_encode_handler = api_settings.JWT_ENCODE_HANDLER
-        payload = jwt_payload_handler(request.user)
-        token = jwt_encode_handler(payload)
+        token = create_token(request.user)
 
     return render(request, 'scriptmanager/index.html', {'token': token})
 
@@ -331,7 +322,7 @@ class ScriptDetailAPIView(generics.ListAPIView):
             script = ScriptDetail.objects.get(pk=script_details['id'])
             serializer = ScriptDetailSerializer(script, data=script_details)
             if serializer.is_valid():
-                serializer.save()
+                serializer.save(script=script.script)  # a line stays in its own script
                 return Response({'status': True}, status=200)
             return Response({'status': False, 'message': 'Failed to update row'}, status=500)
         except Exception:
